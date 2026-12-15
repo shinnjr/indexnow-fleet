@@ -1,0 +1,21 @@
+{
+  "publicSites": [
+    {
+      "name": "Acme Data",
+      "origin": "https://acme-data.example",
+      "host": "acme-data.example",
+      "verificationId": "indexnow-demo-key-acme-001"
+    },
+    {
+      "name": "Field Guide",
+      "origin": "https://field-guide.example",
+      "host": "field-guide.example",
+      "verificationId": "indexnow-demo-key-guide-002"
+    }
+  ],
+  "privateSites": [
+    "https://internal-console.example"
+  ],
+  "snapshotsDir": "./snapshots",
+  "rankGoal": 100
+}
