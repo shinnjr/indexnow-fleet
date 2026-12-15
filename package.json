@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Multi-domain SEO/llms.txt/sitemap health auditor, IndexNow bulk submitter, private-domain firewall checker, and Search Console snapshot parser",
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "main": "./src/audit.mjs",
   "bin": {
     "indexnow-fleet": "./bin/indexnow-fleet.mjs"
