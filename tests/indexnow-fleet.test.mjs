@@ -13,6 +13,7 @@ import {
   verifySampleUrls,
 } from "../src/audit.mjs";
 import { parseGscSnapshots, summarizeGscTelemetry } from "../src/ranks.mjs";
+import { inspectPageMeta, runSeoSweep } from "../src/sweep.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -48,7 +49,14 @@ describe("indexnow-fleet auditor, private firewall, IndexNow, and GSC parser", (
     srv = http.createServer(async (req, res) => {
       if (req.url === "/public/" || req.url === "/") {
         res.writeHead(200, { "content-type": "text/html" });
-        res.end('<html><head><meta property="og:image" content="/og.png"></head><body>Public</body></html>');
+        res.end(
+          `<html><head><title>Public Hub</title><meta name="description" content="Public telemetry." /><link rel="canonical" href="${baseUrl}/" /><meta property="og:image" content="/og.png" /><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite"}</script></head><body>Public</body></html>`,
+        );
+        return;
+      }
+      if (req.url === "/old-alias") {
+        res.writeHead(301, { location: `${baseUrl}/` });
+        res.end();
         return;
       }
       if (req.url === "/robots.txt") {
@@ -129,17 +137,30 @@ describe("indexnow-fleet auditor, private firewall, IndexNow, and GSC parser", (
     assert.equal(sample.passed, 2);
   });
 
-  it("parses CSV/JSON Search Console snapshots accurately without fabrication", () => {
+  it("verifies 301 redirects, HTML meta/JSON-LD/noindex sweep, and multi-snapshot rank deltas", async () => {
+    const sweep = await runSeoSweep({
+      origins: [baseUrl],
+      redirects: [{ from: `${baseUrl}/old-alias`, toPrefix: `${baseUrl}/` }],
+      fetchOpts: { baseDelayMs: 5 },
+    });
+    assert.equal(sweep.ok, true);
+    assert.equal(sweep.redirectResults[0].status, 301);
+    assert.equal(sweep.pageResults[0].validJsonLdCount, 1);
+
+    const noindexCheck = inspectPageMeta(`${baseUrl}/`, '<title>X</title><meta name="robots" content="noindex" />', baseUrl);
+    assert.equal(noindexCheck.hasNoindex, true);
+    assert.equal(noindexCheck.ok, false);
+
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "idx-gsc-"));
     try {
       fs.writeFileSync(
         path.join(tmp, "01.csv"),
-        'Date,Search query,Clicks,Impressions,CTR,Avg_Position\n2026-12-01,"local widget benchmark",24,400,6%,1.0\n',
+        'Date,Search query,Clicks,Impressions,CTR,Avg_Position\n2026-12-01,"local widget benchmark",24,400,6%,4.0\n',
         "utf8",
       );
       fs.writeFileSync(
         path.join(tmp, "02.json"),
-        JSON.stringify({ rows: [null, { query: "another   query", clicks: 5, impressions: 50, position: 4.2 }] }),
+        JSON.stringify({ rows: [null, { query: "local widget benchmark", clicks: 35, impressions: 500, position: 1.0 }, { query: "another   query", clicks: 5, impressions: 50, position: 4.2 }] }),
         "utf8",
       );
       const parsed = parseGscSnapshots(tmp);
@@ -147,7 +168,11 @@ describe("indexnow-fleet auditor, private firewall, IndexNow, and GSC parser", (
       const summary = summarizeGscTelemetry(parsed, 100);
       assert.equal(summary.verified_rank_1_terms, 1);
       assert.equal(summary.verified_top_10_terms, 2);
-      assert.equal(summary.total_clicks, 29);
+      assert.equal(summary.total_clicks, 40);
+      assert.equal(summary.rank_deltas.compared, true);
+      assert.equal(summary.rank_deltas.improved, 1);
+      assert.equal(summary.rank_deltas.newEntries, 1);
+      assert.equal(summary.rank_deltas.topMovers[0].delta, 3);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

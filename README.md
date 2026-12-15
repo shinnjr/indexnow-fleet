@@ -1,34 +1,20 @@
 # indexnow-fleet
 
-Multi-domain SEO, `llms.txt`, sitemap health auditor, IndexNow bulk submitter, private-domain firewall checker, and Search Console snapshot parser.
+Multi-domain SEO auditing, `/llms.txt` + `sitemap.xml` validation, HTML `<title>` / meta / canonical / JSON-LD / `noindex` inspection, 301 redirect verification, private-origin firewall enforcement, IndexNow batch submission, and honest Search Console snapshot + rank-delta telemetry.
 
-Zero npm dependencies. Built on Node.js 20+ stdlib (`node:fs`, native `fetch`).
+## Capabilities
 
-## Features
+- **Multi-Domain SEO Sweep (`src/sweep.mjs`)**: Verifies `301`/`308` canonical redirects, HTML title/description/canonical/OG tags, valid `application/ld+json` schemas, and zero accidental `noindex` leakage.
+- **Chronological Rank Deltas (`src/ranks.mjs`)**: Parses historical CSV/JSON Search Console snapshots and calculates query-level position improvements, regressions, and top movers without fabricated metrics.
+- **Sitemap, `llms.txt` & IndexNow (`src/audit.mjs`)**: Enforces strict private-domain exclusion, verifies IndexNow keys, and submits up to 10,000 URLs per batch.
 
-- **Fleet-wide health audit:** Checks homepage latency, `og:image`, `robots.txt`, `llms.txt`, and nested `<sitemapindex>` shard counts across all configured domains.
-- **Verified IndexNow push (`--live`):** Verifies each host's IndexNow key file first, then batches URLs (up to 10,000 per request) with exponential backoff on 429/5xx.
-- **Private-domain firewall:** Confirms internal/private origins return HTTP 401/403 or `Disallow: /` in `robots.txt` and refuses to submit them to IndexNow.
-- **Honest Search Console / Bing snapshot parser:** Reads exported CSV and JSON reports to track real rank-1, top-3, and top-10 queries with zero synthetic numbers.
-
-## Quickstart
+## Quick Start
 
 ```bash
 git clone https://github.com/shinnjr/indexnow-fleet.git
 cd indexnow-fleet
-chmod +x bin/indexnow-fleet.mjs
-
-# Dry-run audit (safe default)
-node ./bin/indexnow-fleet.mjs --config examples/fleet.example.json
-
-# Live IndexNow submission
-node ./bin/indexnow-fleet.mjs --config fleet.json --live
-```
-
-## Verification
-
-```bash
 npm test
+node bin/indexnow-fleet.mjs --config examples/fleet.example.json
 ```
 
 ## License

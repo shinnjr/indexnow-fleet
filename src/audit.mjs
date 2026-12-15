@@ -14,8 +14,8 @@ export async function fetchWithRetry(
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
       const res = await fetch(url, {
-        ...init,
         redirect: "follow",
+        ...init,
         signal: AbortSignal.timeout(timeoutMs),
       });
       if ([429, 502, 503, 504].includes(res.status) && attempt < retries) {
